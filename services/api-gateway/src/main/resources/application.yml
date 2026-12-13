@@ -1,0 +1,58 @@
+server.port: ${SERVER_PORT:8080}
+spring:
+  application.name: api-gateway
+  data.redis.host: ${REDIS_HOST:redis}
+  data.redis.port: ${REDIS_PORT:6379}
+  cloud.gateway:
+    routes:
+      - id: catalog
+        uri: ${CATALOG_URI:http://catalog-service:8081}
+        predicates: [Path=/api/products/**]
+        filters:
+          - name: RequestRateLimiter
+            args: {redis-rate-limiter.replenishRate: 5, redis-rate-limiter.burstCapacity: 10, key-resolver: "#{@authenticatedUserKeyResolver}"}
+      - id: inventory
+        uri: ${INVENTORY_URI:http://inventory-service:8082}
+        predicates: [Path=/api/inventory/**]
+      - id: orders
+        uri: ${ORDER_URI:http://order-service:8083}
+        predicates: [Path=/api/orders/**]
+        filters:
+          - name: CircuitBreaker
+            args: {name: orderService, fallbackUri: "forward:/fallback/orders"}
+      - id: admin-demo
+        uri: forward:/admin/demo
+        predicates: [Path=/api/admin/demo]
+  security.oauth2.resourceserver.jwt:
+    # JWT validation is configured explicitly to fetch keys over the Compose network,
+    # while still checking the issuer advertised to clients.
+    jwk-set-uri: ${KEYCLOAK_JWKS_URI:http://keycloak:8080/realms/cloudnative/protocol/openid-connect/certs}
+    issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/cloudnative}
+resilience4j:
+  circuitbreaker:
+    instances:
+      orderService:
+        slidingWindowSize: 5
+        minimumNumberOfCalls: 3
+        permittedNumberOfCallsInHalfOpenState: 2
+        waitDurationInOpenState: 10s
+        failureRateThreshold: 50
+        recordExceptions: [org.springframework.web.reactive.function.client.WebClientRequestException, java.util.concurrent.TimeoutException]
+  timelimiter:
+    instances:
+      orderService.timeoutDuration: 3s
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics,circuitbreakers
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true

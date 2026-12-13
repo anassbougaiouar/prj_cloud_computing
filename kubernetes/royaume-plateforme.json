@@ -1,0 +1,45 @@
+{
+  "realm": "cloudnative",
+  "enabled": true,
+  "displayName": "Laboratoire d’informatique en nuage — Master IGOV 2",
+  "sslRequired": "none",
+  "roles": {
+    "realm": [
+      {
+        "name": "DEMO_USER",
+        "description": "Accès aux API métier"
+      },
+      {
+        "name": "ADMIN",
+        "description": "Accès aux API administratives"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "cloudnative-cli",
+      "name": "Client de démonstration local",
+      "enabled": true,
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": true,
+      "redirectUris": [
+        "http://localhost:8080/*"
+      ],
+      "webOrigins": [
+        "http://localhost:8080"
+      ],
+      "protocol": "openid-connect",
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "email"
+      ]
+    }
+  ]
+}

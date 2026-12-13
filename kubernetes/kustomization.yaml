@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: cloudnative
+resources:
+  - espace-de-noms.yaml
+  - services-applicatifs.yaml
+  - identite.yaml
+  - supervision.yaml
+configMapGenerator:
+  - name: keycloak-realm
+    files: [royaume-plateforme.json]
+  - name: prometheus-config
+    files: [configuration-prometheus.yml]
+  - name: grafana-dashboard
+    files: [tableau-supervision.json]
+  - name: grafana-datasource
+    files: [source-donnees-grafana.yml]
+  - name: grafana-dashboards-provider
+    files: [fournisseur-tableaux.yml]
+generatorOptions:
+  disableNameSuffixHash: true

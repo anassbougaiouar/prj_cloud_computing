@@ -1,0 +1,91 @@
+name: cloudnative-master
+services:
+  postgres:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U keycloak"], interval: 10s, timeout: 5s, retries: 10}
+    mem_limit: 512m
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.6.0
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-change-me-locally}
+      KC_HOSTNAME: http://localhost:8180
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+    ports: ["127.0.0.1:8180:8080"]
+    volumes: ["./infrastructure/keycloak/realm-import:/opt/keycloak/data/import:ro"]
+    depends_on: {postgres: {condition: service_healthy}}
+    mem_limit: 1200m
+  redis:
+    image: redis:7.4.12-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redis_data:/data]
+    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 10}
+    mem_limit: 128m
+  catalog-service:
+    build: {context: ., dockerfile: services/service-catalogue/Dockerfile}
+    environment: {SERVER_PORT: "8081"}
+    expose: ["8081"]
+    healthcheck: {test: ["CMD", "java", "-cp", "/app/healthcheck", "SondeSante", "http://localhost:8081/actuator/health/readiness"], interval: 15s, timeout: 4s, retries: 5, start_period: 45s}
+    mem_limit: 384m
+  inventory-service:
+    build: {context: ., dockerfile: services/service-stocks/Dockerfile}
+    environment: {SERVER_PORT: "8082"}
+    expose: ["8082"]
+    healthcheck: {test: ["CMD", "java", "-cp", "/app/healthcheck", "SondeSante", "http://localhost:8082/actuator/health/readiness"], interval: 15s, timeout: 4s, retries: 5, start_period: 45s}
+    mem_limit: 384m
+  order-service:
+    build: {context: ., dockerfile: services/service-commandes/Dockerfile}
+    environment: {SERVER_PORT: "8083"}
+    expose: ["8083"]
+    healthcheck: {test: ["CMD", "java", "-cp", "/app/healthcheck", "SondeSante", "http://localhost:8083/actuator/health/readiness"], interval: 15s, timeout: 4s, retries: 5, start_period: 45s}
+    mem_limit: 384m
+  api-gateway:
+    build: {context: ., dockerfile: services/api-gateway/Dockerfile}
+    environment:
+      SERVER_PORT: "8080"
+      REDIS_HOST: redis
+      KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/cloudnative/protocol/openid-connect/certs
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/cloudnative
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      redis: {condition: service_healthy}
+      keycloak: {condition: service_started}
+      catalog-service: {condition: service_healthy}
+      inventory-service: {condition: service_healthy}
+      order-service: {condition: service_healthy}
+    healthcheck: {test: ["CMD", "java", "-cp", "/app/healthcheck", "SondeSante", "http://localhost:8080/actuator/health/readiness"], interval: 15s, timeout: 4s, retries: 5, start_period: 45s}
+    mem_limit: 512m
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=3d"]
+    volumes: ["./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro", "prometheus_data:/prometheus"]
+    ports: ["127.0.0.1:9090:9090"]
+    depends_on: [api-gateway, catalog-service, inventory-service, order-service]
+    mem_limit: 512m
+  grafana:
+    image: grafana/grafana:13.3.1
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-change-me-locally}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infrastructure/grafana/configuration/fournisseurs-tableaux:/etc/grafana/provisioning/dashboards:ro
+      - ./infrastructure/grafana/configuration/sources-donnees:/etc/grafana/provisioning/datasources:ro
+      - ./infrastructure/grafana/tableaux-de-bord:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [prometheus]
+    mem_limit: 384m
+volumes: {postgres_data: {}, redis_data: {}, prometheus_data: {}, grafana_data: {}}

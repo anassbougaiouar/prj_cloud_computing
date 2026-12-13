@@ -1,0 +1,9 @@
+# Overlay local pour limiter les ports publiés à la machine hôte.
+# À utiliser avec le compose du projet Todo en premier fichier.
+services:
+  nginx-gateway:
+    ports: !override
+      - "127.0.0.1:8080:80"
+  frontend:
+    ports: !override
+      - "127.0.0.1:4200:80"

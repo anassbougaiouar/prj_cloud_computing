@@ -1,0 +1,19 @@
+global: {scrape_interval: 15s, evaluation_interval: 15s}
+scrape_configs:
+  - job_name: collecte-prometheus
+    static_configs: [{targets: ["localhost:9090"]}]
+  - job_name: api-gateway
+    metrics_path: /actuator/prometheus
+    static_configs: [{targets: ["api-gateway:8080"]}]
+  - job_name: service-catalogue
+    metrics_path: /actuator/prometheus
+    static_configs: [{targets: ["catalog-service:8081"]}]
+  - job_name: service-stocks
+    metrics_path: /actuator/prometheus
+    static_configs: [{targets: ["inventory-service:8082"]}]
+  - job_name: service-commandes
+    metrics_path: /actuator/prometheus
+    static_configs: [{targets: ["order-service:8083"]}]
+  - job_name: gestion-identites
+    metrics_path: /metrics
+    static_configs: [{targets: ["keycloak:9000"]}]
