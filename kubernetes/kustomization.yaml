@@ -4,6 +4,7 @@ namespace: cloudnative
 resources:
   - espace-de-noms.yaml
   - services-applicatifs.yaml
+  - frontend.yaml
   - identite.yaml
   - supervision.yaml
 configMapGenerator:

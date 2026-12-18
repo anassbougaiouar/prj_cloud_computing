@@ -44,7 +44,7 @@ for item in 'keycloak-db keycloak-db.env' 'keycloak-admin keycloak-admin.env' 'g
 done
 
 kubectl apply -k kubernetes/
-for deployment in postgres keycloak redis catalog-service inventory-service order-service api-gateway prometheus grafana; do
+for deployment in postgres keycloak redis catalog-service inventory-service order-service api-gateway frontend prometheus grafana; do
   kubectl -n cloudnative rollout status "deployment/$deployment" --timeout=360s
 done
 kubectl -n cloudnative get deployments,pods,pvc -o wide

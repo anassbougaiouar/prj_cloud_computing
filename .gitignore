@@ -1,10 +1,16 @@
 target/
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/out-tsc/
 .env
 .idea/
 .vscode/
 *.iml
 *.log
 *.class
+*.py[cod]
+__pycache__/
 captures-private/
 .playwright-mcp/
 documentation/

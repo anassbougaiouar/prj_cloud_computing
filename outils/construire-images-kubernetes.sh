@@ -17,11 +17,14 @@ order-service service-commandes
 api-gateway api-gateway
 SERVICES
 
+docker build -f frontend/Dockerfile -t cloudnative/frontend:local frontend
+
 images=(
   "cloudnative/catalog-service:local"
   "cloudnative/inventory-service:local"
   "cloudnative/order-service:local"
   "cloudnative/api-gateway:local"
+  "cloudnative/frontend:local"
   "postgres:17.12-alpine"
   "quay.io/keycloak/keycloak:26.6.0"
   "redis:7.4.12-alpine"
