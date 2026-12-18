@@ -1,6 +1,6 @@
 # Plateforme de déploiement et de supervision de microservices
 
-Projet académique d’informatique en nuage : déploiement local de microservices avec Docker Compose et Kubernetes (k3d), sécurisation des API par Keycloak/OIDC, contrôle du trafic avec Redis et supervision avec Prometheus et Grafana. Une intégration Kubernetes distincte permet également de déployer le projet Todo du groupe.
+Projet cloud-native : déploiement local de microservices avec Docker Compose et Kubernetes (k3d), sécurisation des API par Keycloak/OIDC, contrôle du trafic avec Redis et supervision avec Prometheus et Grafana. Une intégration Kubernetes distincte permet également de déployer le projet Todo du groupe.
 
 ## Fonctionnalités
 
